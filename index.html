@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Smart Finance Tracker</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%230b1320'/%3E%3Cpath d='M20 70 L40 45 L55 58 L80 28' stroke='%2322c97a' stroke-width='8' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
+
+<!-- Google Font: Poppins (display/body) + Space Mono (figures) -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+
+<!-- Font Awesome icons -->
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+
+<!-- Chart.js -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+
+<link rel="stylesheet" href="style.css" />
+</head>
+<body class="dark">
+
+  <!-- ================= SIDEBAR ================= -->
+  <aside class="sidebar" id="sidebar">
+    <div class="brand">
+      <div class="brand-mark"><i class="fa-solid fa-chart-line"></i></div>
+      <div class="brand-text">
+        <span class="brand-name">Smart Finance</span>
+        <span class="brand-sub">ตัวติดตามการเงิน</span>
+      </div>
+    </div>
+
+    <nav class="nav">
+      <a class="nav-link active" data-target="dashboard"><i class="fa-solid fa-table-columns"></i><span>แดชบอร์ด</span></a>
+      <a class="nav-link" data-target="transactions"><i class="fa-solid fa-receipt"></i><span>รายการธุรกรรม</span></a>
+      <a class="nav-link" data-target="reports"><i class="fa-solid fa-chart-pie"></i><span>รายงาน</span></a>
+    </nav>
+
+    <div class="sidebar-footer">
+      <button class="theme-toggle" id="themeToggle" aria-label="Toggle dark and light mode">
+        <i class="fa-solid fa-moon"></i>
+        <span>โหมดมืด</span>
+      </button>
+      <button class="theme-toggle" id="settingsBtn" aria-label="Open integration settings">
+        <i class="fa-solid fa-plug"></i>
+        <span>การเชื่อมต่อ</span>
+      </button>
+      <p class="sidebar-note" id="syncStatusNote">ข้อมูลถูกบันทึกไว้ในเครื่องนี้</p>
+    </div>
+  </aside>
+
+  <!-- mobile nav toggle -->
+  <button class="mobile-toggle" id="mobileToggle" aria-label="Open menu"><i class="fa-solid fa-bars"></i></button>
+  <div class="sidebar-overlay" id="sidebarOverlay"></div>
+
+  <!-- ================= MAIN ================= -->
+  <main class="main">
+
+    <header class="topbar">
+      <div>
+        <h1 class="page-title">ยินดีต้อนรับ</h1>
+        <p class="page-sub" id="todayLabel"></p>
+      </div>
+      <button class="btn btn-primary" id="openAddModal">
+        <i class="fa-solid fa-plus"></i> เพิ่มรายการ
+      </button>
+    </header>
+
+    <!-- ===== Summary cards ===== -->
+    <section class="cards" id="dashboard">
+      <div class="card card-balance">
+        <div class="card-top">
+          <span class="card-label">ยอดคงเหลือปัจจุบัน</span>
+          <span class="card-icon"><i class="fa-solid fa-wallet"></i></span>
+        </div>
+        <p class="card-value" id="balanceValue">$0.00</p>
+        <span class="card-foot">จากรายการทั้งหมด</span>
+      </div>
+
+      <div class="card card-income">
+        <div class="card-top">
+          <span class="card-label">รายรับทั้งหมด</span>
+          <span class="card-icon"><i class="fa-solid fa-arrow-trend-up"></i></span>
+        </div>
+        <p class="card-value" id="incomeValue">$0.00</p>
+        <span class="card-foot" id="incomeCount">0 รายการ</span>
+      </div>
+
+      <div class="card card-expense">
+        <div class="card-top">
+          <span class="card-label">รายจ่ายทั้งหมด</span>
+          <span class="card-icon"><i class="fa-solid fa-arrow-trend-down"></i></span>
+        </div>
+        <p class="card-value" id="expenseValue">$0.00</p>
+        <span class="card-foot" id="expenseCount">0 รายการ</span>
+      </div>
+
+      <div class="card card-stat">
+        <div class="card-top">
+          <span class="card-label">หมวดหมู่ที่จ่ายมากที่สุด</span>
+          <span class="card-icon"><i class="fa-solid fa-tags"></i></span>
+        </div>
+        <p class="card-value" id="topCategoryValue">—</p>
+        <span class="card-foot" id="topCategoryAmount">ยังไม่มีรายจ่าย</span>
+      </div>
+    </section>
+
+    <!-- ===== Charts ===== -->
+    <section class="charts" id="reports">
+      <div class="panel">
+        <div class="panel-head">
+          <h2>รายรับ เทียบกับ รายจ่าย</h2>
+        </div>
+        <div class="chart-wrap chart-wrap-pie">
+          <canvas id="pieChart"></canvas>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head">
+          <h2>ภาพรวมรายเดือน</h2>
+        </div>
+        <div class="chart-wrap">
+          <canvas id="barChart"></canvas>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== Transactions ===== -->
+    <section class="panel transactions-panel" id="transactions">
+      <div class="panel-head transactions-head">
+        <h2>ประวัติธุรกรรม</h2>
+        <div class="transactions-controls">
+          <div class="search-box">
+            <i class="fa-solid fa-magnifying-glass"></i>
+            <input type="text" id="searchInput" placeholder="ค้นหาจากชื่อรายการ..." />
+          </div>
+          <select id="filterType" class="select-input">
+            <option value="All">ทุกประเภท</option>
+            <option value="Income">รายรับ</option>
+            <option value="Expense">รายจ่าย</option>
+          </select>
+          <button class="btn btn-ghost" id="exportCsvBtn"><i class="fa-solid fa-file-arrow-down"></i> ส่งออก CSV</button>
+        </div>
+      </div>
+
+      <div class="table-wrap">
+        <table class="txn-table">
+          <thead>
+            <tr>
+              <th>ชื่อรายการ</th>
+              <th>หมวดหมู่</th>
+              <th>วันที่</th>
+              <th>บันทึกเพิ่มเติม</th>
+              <th class="align-right">จำนวนเงิน</th>
+              <th class="align-center">การจัดการ</th>
+            </tr>
+          </thead>
+          <tbody id="txnTableBody">
+            <!-- rows injected by ui.js -->
+          </tbody>
+        </table>
+        <div class="empty-state" id="emptyState">
+          <i class="fa-solid fa-receipt"></i>
+          <p>ยังไม่มีรายการธุรกรรม เพิ่มรายการแรกของคุณเพื่อเริ่มต้นได้เลย</p>
+        </div>
+      </div>
+    </section>
+
+    <footer class="app-footer">
+      <span>Smart Finance Tracker — สร้างด้วย HTML, CSS และ JavaScript</span>
+    </footer>
+  </main>
+
+  <!-- ================= TRANSACTION MODAL ================= -->
+  <div class="modal-overlay" id="txnModalOverlay">
+    <div class="modal" role="dialog" aria-modal="true">
+      <div class="modal-head">
+        <h3 id="modalTitle">เพิ่มรายการ</h3>
+        <button class="icon-btn" id="closeModalBtn" aria-label="Close"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+
+      <form id="txnForm" novalidate>
+        <input type="hidden" id="txnId" />
+
+        <div class="form-grid">
+          <div class="form-field">
+            <label for="txnTitle">ชื่อรายการ</label>
+            <input type="text" id="txnTitle" placeholder="เช่น ซื้อของใช้ในบ้าน" maxlength="60" />
+            <span class="field-error" id="err-title"></span>
+          </div>
+
+          <div class="form-field">
+            <label for="txnAmount">จำนวนเงิน</label>
+            <input type="number" id="txnAmount" placeholder="0.00" min="0" step="0.01" />
+            <span class="field-error" id="err-amount"></span>
+          </div>
+
+          <div class="form-field">
+            <label for="txnType">ประเภท</label>
+            <select id="txnType">
+              <option value="Income">รายรับ</option>
+              <option value="Expense">รายจ่าย</option>
+            </select>
+            <span class="field-error" id="err-type"></span>
+          </div>
+
+          <div class="form-field">
+            <label for="txnCategory">หมวดหมู่</label>
+            <select id="txnCategory"></select>
+            <span class="field-error" id="err-category"></span>
+          </div>
+
+          <div class="form-field">
+            <label for="txnDate">วันที่</label>
+            <input type="date" id="txnDate" />
+            <span class="field-error" id="err-date"></span>
+          </div>
+
+          <div class="form-field form-field-full">
+            <label for="txnNotes">บันทึกเพิ่มเติม <span class="optional">(ไม่บังคับ)</span></label>
+            <textarea id="txnNotes" rows="2" maxlength="200" placeholder="เพิ่มบันทึกสั้น ๆ..."></textarea>
+          </div>
+        </div>
+
+        <div class="modal-actions">
+          <button type="button" class="btn btn-ghost" id="cancelModalBtn">ยกเลิก</button>
+          <button type="submit" class="btn btn-primary" id="submitBtn">บันทึกรายการ</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ================= CONFIRM DELETE MODAL ================= -->
+  <div class="modal-overlay" id="confirmModalOverlay">
+    <div class="modal modal-sm" role="alertdialog" aria-modal="true">
+      <div class="modal-head">
+        <h3>ลบรายการนี้ใช่หรือไม่?</h3>
+      </div>
+      <p class="confirm-text">การดำเนินการนี้จะลบรายการนี้อย่างถาวรและไม่สามารถย้อนกลับได้</p>
+      <div class="modal-actions">
+        <button class="btn btn-ghost" id="cancelDeleteBtn">ยกเลิก</button>
+        <button class="btn btn-danger" id="confirmDeleteBtn"><i class="fa-solid fa-trash"></i> ลบ</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= SETTINGS MODAL ================= -->
+  <div class="modal-overlay" id="settingsModalOverlay">
+    <div class="modal" role="dialog" aria-modal="true">
+      <div class="modal-head">
+        <h3>การเชื่อมต่อ</h3>
+        <button class="icon-btn" id="closeSettingsModalBtn" aria-label="Close"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+
+      <form id="settingsForm" novalidate>
+
+        <h4 class="settings-section-title"><i class="fa-brands fa-discord"></i> การแจ้งเตือนผ่าน Discord</h4>
+        <div class="form-grid">
+          <div class="form-field form-field-full">
+            <label for="webhookUrlInput">URL ของ Discord webhook</label>
+            <input type="url" id="webhookUrlInput" placeholder="https://discord.com/api/webhooks/..." />
+            <span class="field-error" id="err-webhookUrl"></span>
+          </div>
+
+          <div class="form-field form-field-full">
+            <label for="syncEnabledToggle" style="display:flex; align-items:center; gap:8px; cursor:pointer;">
+              <input type="checkbox" id="syncEnabledToggle" style="width:auto;" />
+              เปิดใช้งานการแจ้งเตือนผ่าน Discord
+            </label>
+          </div>
+        </div>
+        <p class="confirm-text">
+          ไปที่ Server Settings → Integrations → Webhooks → New Webhook แล้ว
+          วาง Webhook URL ไว้ด้านบน ระบบจะส่งข้อความไปยังช่องนั้นทุกครั้งที่มีการ
+          เพิ่ม แก้ไข หรือลบรายการธุรกรรม
+        </p>
+        <div class="modal-actions modal-actions-inline">
+          <button type="button" class="btn btn-ghost" id="testConnectionBtn">ส่งข้อความทดสอบ</button>
+        </div>
+
+        <hr class="settings-divider" />
+
+        <h4 class="settings-section-title"><i class="fa-solid fa-table-cells"></i> การซิงค์ Google Sheets</h4>
+        <div class="form-grid">
+          <div class="form-field form-field-full">
+            <label for="googleScriptUrlInput">URL ของ Google Apps Script Web App</label>
+            <input type="url" id="googleScriptUrlInput" placeholder="https://script.google.com/macros/s/.../exec" />
+            <span class="field-error" id="err-googleScriptUrl"></span>
+          </div>
+
+          <div class="form-field form-field-full">
+            <label for="sheetsSyncToggle" style="display:flex; align-items:center; gap:8px; cursor:pointer;">
+              <input type="checkbox" id="sheetsSyncToggle" style="width:auto;" />
+              เปิดใช้งานการซิงค์ Google Sheets
+            </label>
+          </div>
+        </div>
+        <p class="confirm-text">
+          นำไฟล์ google-apps-script/Code.gs ที่แนบมาไป Deploy เป็น Web App (ดูรายละเอียดใน
+          README) จากนั้นวาง URL ไว้ด้านบน รายการธุรกรรมของคุณจะถูกอ่านและเขียน
+          ลงใน Google Sheet นั้นแทนที่จะเก็บไว้ในเครื่องนี้เพียงอย่างเดียว
+        </p>
+        <div class="modal-actions modal-actions-inline">
+          <button type="button" class="btn btn-ghost" id="testSheetsBtn">ทดสอบการเชื่อมต่อ</button>
+        </div>
+
+        <div class="modal-actions">
+          <button type="button" class="btn btn-ghost" id="cancelSettingsBtn">ยกเลิก</button>
+          <button type="submit" class="btn btn-primary" id="saveSettingsBtn">บันทึก</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Toast container -->
+  <div class="toast-container" id="toastContainer"></div>
+
+  <!-- ================= SCRIPTS ================= -->
+  <script src="config.js"></script>
+  <script src="utils.js"></script>
+  <script src="storage.js"></script>
+  <script src="api.js"></script>
+  <script src="discord.js"></script>
+  <script src="charts.js"></script>
+  <script src="ui.js"></script>
+  <script src="script.js"></script>
+</body>
+</html>
